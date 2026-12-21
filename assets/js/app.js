@@ -111,6 +111,8 @@
       facts.innerHTML = h.facts
         .map((f) => "<li><b>" + esc(f.value) + "</b><span>" + esc(f.label) + "</span></li>")
         .join("");
+    const line = $("#statsLine");
+    if (line) line.textContent = h.facts.map((f) => f.value + " " + f.label).join("، ");
     const footerDemo = $("#footerDemo");
     if (footerDemo && S.demo) { footerDemo.textContent = S.footer.demoNote; footerDemo.hidden = false; }
   }
@@ -152,8 +154,8 @@
           <p>${esc(p.text)}</p>
           <ul class="chips--tags">${p.tags.map((t) => "<li>" + esc(t) + "</li>").join("")}</ul>
           <div class="program__foot">
-            <span class="program__price">${esc(p.priceLabel)}</span>
-            <a class="program__link" href="#booking" data-program="${esc(p.id)}">احجزي ←</a>
+            <span class="program__price">${esc(/مجاني/.test(p.priceLabel || "") ? "مجاني · التسجيل مفتوح" : "مدفوع · التفاصيل عند الحجز")}</span>
+            <a class="program__link" href="#booking" data-program="${esc(p.id)}">احجزي</a>
           </div>
         </article>`
       )
@@ -184,33 +186,20 @@
     setText("packagesIntro", S.packages.intro);
 
     grid.innerHTML = S.packages.groups
-      .map(
-        (g) => `
-        <section class="pkg-group">
-          <header class="pkg-group__head">
-            <h3>${esc(g.title)}</h3>
-            <p>${esc(g.subtitle)}</p>
-          </header>
-          <div class="pkg-list">
-            ${g.items
-              .map(
-                (it) => `
-              <button class="pkg-item${it.popular ? " pkg-item--popular" : ""}" type="button"
-                      data-package="${esc(it.id)}"
-                      aria-label="احجزي ${esc(ar(it.sessions))} حلقات بـ ${esc(ar(it.price))} ${esc(S.packages.currency)} ${esc(S.packages.unit)}">
-                <span class="pkg-item__main">
-                  <span class="pkg-item__name">${esc(ar(it.sessions))} حلقات شهريًا</span>
-                  <span class="pkg-item__meta">${esc(it.duration)} · ${esc(it.perSession)}</span>
-                </span>
-                <span class="pkg-item__price">
-                  <b>${esc(ar(it.price))}</b><span>${esc(S.packages.currency)} ${esc(S.packages.unit)}</span>
-                </span>
-              </button>`
-              )
-              .join("")}
-          </div>
-          <p class="pkg-group__note">السعر للباقة كاملة شهريًا، مش سعر الحلقة.</p>
-        </section>`
+      .map((g) =>
+        g.items
+          .map(
+            (it) => `
+          <button class="pkg-card${it.popular ? " pkg-card--popular" : ""}" type="button"
+                  data-package="${esc(it.id)}"
+                  aria-label="احجزي ${esc(ar(it.sessions))} حلقات بـ ${esc(ar(it.price))} ${esc(S.packages.currency)} ${esc(S.packages.unit)}">
+            <span class="pkg-card__sessions">${esc(ar(it.sessions))} حلقات شهريًا</span>
+            <span class="pkg-card__price">${esc(ar(it.price))}<small>${esc(S.packages.currency)} ${esc(S.packages.unit)}</small></span>
+            <span class="pkg-card__meta">${esc(it.duration)}</span>
+            ${it.popular ? '<span class="pkg-card__flag">' + esc(S.packages.popularLabel) + "</span>" : ""}
+          </button>`
+          )
+          .join("")
       )
       .join("");
 
@@ -261,12 +250,11 @@
 
     const quotes = $("#testimonialsGrid");
     if (quotes)
-      quotes.innerHTML = S.trust.testimonials
+      quotes.innerHTML = (S.trust.images || [])
         .map(
-          (t) => `
-        <figure class="quote-card">
-          <blockquote>${esc(t.text)}</blockquote>
-          <figcaption>${esc(t.name)}<span>${esc(t.meta)}</span></figcaption>
+          (q) => `
+        <figure class="shot">
+          <img src="${esc(q.src)}" alt="${esc(q.alt)}" loading="lazy" width="${esc(q.w || 720)}" height="${esc(q.h || 600)}">
         </figure>`
         )
         .join("");
@@ -310,6 +298,26 @@
           <strong>${esc(S.about.manager.name)}</strong>
           <span>${esc(S.about.manager.role)}</span>
         </div>`;
+  }
+
+  /* ---------------- عندك سؤال ---------------- */
+  function renderAsk() {
+    if (!S.ask) return;
+    setText("askTitle", S.ask.title);
+    setText("askText", S.ask.text);
+    const btn = $("#askBtn");
+    if (btn) { btn.textContent = S.ask.button; btn.href = waLink(S.ask.message || ""); }
+
+    const moreBtn = $("#aboutMoreBtn");
+    const moreBox = $("#aboutMore");
+    if (moreBtn && moreBox) {
+      moreBtn.addEventListener("click", () => {
+        const open = moreBox.hidden;
+        moreBox.hidden = !open;
+        moreBtn.setAttribute("aria-expanded", open ? "true" : "false");
+        moreBtn.textContent = open ? "أقل" : "اقرئي المزيد";
+      });
+    }
   }
 
   /* ---------------- الفورم ---------------- */
@@ -646,27 +654,31 @@
     }
 
     // تمييز القسم الحالي في القائمة
-    const links = $$('.nav a[href^="#"]');
+    const links = $$('.tabbar a[href^="#"], .nav a[href^="#"]');
     const map = new Map();
     links.forEach((a) => {
       const sec = document.querySelector(a.getAttribute("href"));
       if (sec) map.set(sec, a);
     });
-    if ("IntersectionObserver" in window && map.size) {
-      const io = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((en) => {
-            if (en.isIntersecting) {
-              links.forEach((l) => l.classList.remove("is-active"));
-              const a = map.get(en.target);
-              if (a) a.classList.add("is-active");
-            }
-          });
-        },
-        { rootMargin: "-45% 0px -50% 0px" }
-      );
-      map.forEach((a, sec) => io.observe(sec));
-    }
+    const spyLinks = links.slice();
+    const secs = [];
+    spyLinks.forEach((a) => {
+      const sec = document.querySelector(a.getAttribute("href"));
+      if (sec && secs.indexOf(sec) === -1) secs.push(sec);
+    });
+    const onScroll = () => {
+      if (!secs.length) return;
+      const pos = window.scrollY + window.innerHeight * 0.35;
+      let current = secs[0];
+      secs.forEach((sec) => { if (sec.offsetTop <= pos) current = sec; });
+      const next = secs[secs.indexOf(current) + 1];
+      if (next && next.offsetTop - pos <= 240) current = next;
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) current = secs[secs.length - 1];
+      spyLinks.forEach((a) => a.classList.toggle("is-active", a.getAttribute("href") === "#" + current.id));
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    onScroll();
 
     // إخفاء شريط الموبايل فوق قسم الحجز
     const bar = $("#mobileBar");
@@ -762,6 +774,7 @@
     renderTrust();
     renderFaq();
     renderAbout();
+    renderAsk();
     renderForm();
     renderContact();
     setupForm();
