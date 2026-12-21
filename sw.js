@@ -1,5 +1,5 @@
 /* عامل الخدمة: تحميل سريع وشغل من غير نت بعد أول زيارة */
-const CACHE = "academy-v7";
+const CACHE = "academy-v8";
 const CORE = [
   "./",
   "./index.html",
