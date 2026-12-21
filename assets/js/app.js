@@ -295,6 +295,9 @@
   function renderAbout() {
     setText("aboutQuote", S.about.quote);
     setText("aboutQuoteBy", S.about.quoteBy);
+    const quoteCard = document.querySelector("#aboutQuote");
+    const quoteFig = quoteCard ? quoteCard.closest("figure") : null;
+    if (quoteFig) quoteFig.hidden = !S.about.quote;
     const body = $("#aboutParagraphs");
     if (body) body.innerHTML = S.about.paragraphs.map((p) => "<p>" + esc(p) + "</p>").join("");
     const points = $("#aboutPoints");
